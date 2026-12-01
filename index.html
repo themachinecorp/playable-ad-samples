@@ -363,7 +363,11 @@ function pick(i){
     de.className = 'd '+(real>0?'up':'down');
     any = true;
   });
-  if(any){ setTimeout(function(){ sfx[delta>=0?'good':'bad'](); },120); }
+  if(any){
+    // 净变化决定音效方向：任一正向则 good，净负向则 bad
+    var net = 0; STATS.forEach(function(s){ net += (d[s]||0); });
+    setTimeout(function(){ sfx[net>=0?'good':'bad'](); },120);
+  }
   S.choicesMade++; window.__ad.choices = S.choicesMade;
   els.flash.classList.add('on');
   setTimeout(function(){ els.flash.classList.remove('on'); },30);
