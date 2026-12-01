@@ -62,6 +62,12 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:linear-gradi
 /* 角色 */
 .char{position:absolute;right:16px;bottom:6px;width:200px;height:290px;pointer-events:none;z-index:1}
 .char svg{width:100%;height:100%;overflow:visible}
+.charimg{width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block}
+.scene.with-art{background-image:var(--scene-img);background-size:cover;background-position:center top}
+.scene.with-art .hill{opacity:.30}
+.scene.with-art .tint{opacity:.30}
+.scene .tint{position:absolute;inset:0;z-index:1;background:var(--tint,#ffbfa4);opacity:0;mix-blend-mode:multiply;transition:background 700ms ease,opacity 700ms ease;pointer-events:none}
+.result.with-art{background-image:var(--ending-img);background-size:cover;background-position:center}
 
 /* ---------- 选项 ---------- */
 .choices{flex:0 0 auto;display:flex;flex-direction:column;gap:10px;padding:16px 0 0}
@@ -143,6 +149,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:linear-gradi
     <div class="scene" id="scene">
       <div class="sun" data-decor="1"></div>
       <div class="hill" id="hill" data-decor="1"></div>
+      <div class="tint" data-decor="1"></div>
       <div class="ageTag" id="ageTag">22岁</div>
       <div class="char" id="char"></div>
       <div class="sceneTitle">
@@ -180,6 +187,8 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:linear-gradi
 'use strict';
 
 /* ================= 可配置区（发行/广告接入时改这里） ================= */
+/* AI 美术钩子：integrate_art.py 注入 base64 图片；为空则回落到程序化 SVG/CSS */
+var ART = { char:'', scene:'', ending:'', cover:'', scenes:[] };
 var CONFIG = {
   // CTA 落点：优先用 ?cta= 传参；否则落到作品页的联系区（客户正式接入时替换成自己的商店链接）
   storeUrl: (location.search.match(/[?&]cta=([^&]+)/) || [])[1] || 'demo.html#contact',
@@ -191,7 +200,7 @@ var CONFIG = {
 
 var stage = document.getElementById('stage');
 var els = {
-  bg:document.getElementById('bg'), hill:document.getElementById('hill'),
+  bg:document.getElementById('bg'), hill:document.getElementById('hill'), scene:document.getElementById('scene'),
   ageTag:document.getElementById('ageTag'), sceneQ:document.getElementById('sceneQ'),
   sceneC:document.getElementById('sceneC'), choices:document.getElementById('choices'),
   hint:document.getElementById('hint'), char:document.getElementById('char'),
@@ -294,6 +303,7 @@ var sfx = {
 /* ================= 角色（纯 SVG，无外部资源） ================= */
 var SKIN='#f6c9a6', HAIR='#3a2b34';
 function drawChar(){
+  if(ART.char){ els.char.innerHTML = '<img class="charimg" src="'+ART.char+'" alt="">'; return; }
   var tags = S.tags, extra = '';
   if(tags.indexOf('tie')>=0) extra += '<path d="M97 168 l14 16 -14 44 -14 -44z" fill="#e04a5f"/>';
   if(tags.indexOf('book')>=0) extra += '<rect x="58" y="196" width="20" height="26" rx="3" fill="#7c5cf0" transform="rotate(-12 68 209)"/>';
@@ -324,7 +334,14 @@ function renderBeat(){
   els.ageTag.textContent = b.age;
   els.sceneQ.textContent = b.q;
   els.sceneC.textContent = b.c || '';
-  if(b.theme){ els.bg.style.background = b.theme.bg; els.hill.style.background = b.theme.hill; }
+  if(b.theme){
+    els.bg.style.background = b.theme.bg;
+    els.hill.style.background = b.theme.hill;
+    els.scene.style.setProperty('--tint', b.theme.tint || '#ffbfa4');
+    var sc = (ART.scenes && ART.scenes[S.beat]) || ART.scene;
+    if(sc){ els.scene.classList.add('with-art'); els.scene.style.setProperty('--scene-img','url('+sc+')'); }
+    else { els.scene.classList.remove('with-art'); }
+  }
   els.choices.innerHTML = '';
   var letters = ['A','B','C'];
   b.opts.forEach(function(o,i){
@@ -376,7 +393,9 @@ function pick(i){
     els.toast.innerHTML='';
     S.locked = false;
     S.beat++;
-    if(S.beat >= BEATS.length){ finish(); } else { renderBeat(); renderTeaser(); startTimer(); }
+    if(S.beat >= BEATS.length){ finish(); } else { if(ART.scene){ document.documentElement.style.setProperty('--scene-img','url('+ART.scene+')'); }
+if(ART.ending){ document.documentElement.style.setProperty('--ending-img','url('+ART.ending+')'); }
+renderBeat(); renderTeaser(); startTimer(); }
   }, 900);
 }
 
@@ -424,6 +443,7 @@ function finish(){
   els.rSum.innerHTML =
     '<div class="chip">财富<b>'+s.w+'</b></div><div class="chip">健康<b>'+s.h+'</b></div><div class="chip">幸福<b>'+s.f+'</b></div>';
   els.ctaBtn.textContent = CONFIG.ctaText;
+  if(ART.ending){ els.result.classList.add('with-art'); }
   els.result.classList.add('show');
   window.__ad.ctaVisible = true;
 }
