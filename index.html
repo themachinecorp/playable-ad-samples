@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>人生岔路口 · 可玩广告 Demo</title>
+<style>
+:root{
+  --stage-w: 720px; --stage-h: 1280px;
+  --ink:#2a1c2e; --ink-soft:#6b5566;
+  --card:#fffdfb; --line:rgba(42,28,46,.10);
+  --gold:#ffb703; --coral:#ff6b6b; --pink:#ff8fab; --mint:#4ecdc4; --violet:#8b5cf6;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:linear-gradient(170deg,#fff6ec,#ffe3d3);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+/* flex:none 是必须的 —— 作为 flex item 时默认 flex-shrink:1，会被横向压到视口宽，
+   导致 720 的设计空间被挤扁（标题折行、场景变形）。缩放只由 transform 负责。 */
+#stage{position:relative;flex:none;width:var(--stage-w);height:var(--stage-h);transform-origin:center center;
+  border-radius:22px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.55);background:#ffeede;
+  display:flex;flex-direction:column;user-select:none}
+
+/* ---------- 背景层 ---------- */
+.bg{position:absolute;inset:0;z-index:0;transition:background 700ms ease}
+.blob{position:absolute;border-radius:50%;filter:blur(38px);opacity:.55}
+.b1{width:520px;height:520px;left:-140px;top:-120px;background:#ffc2a0}
+.b2{width:460px;height:460px;right:-130px;top:180px;background:#ff9ec4;opacity:.42}
+.b3{width:520px;height:520px;left:-120px;bottom:-160px;background:#a8e6cf;opacity:.38}
+.grain{position:absolute;inset:0;z-index:1;opacity:.055;pointer-events:none;
+  background-image:radial-gradient(#2a1c2e 1px, transparent 1px);background-size:4px 4px}
+
+/* ---------- 顶部 HUD ---------- */
+.hud{position:relative;z-index:3;padding:32px 34px 0;display:flex;flex-direction:column;gap:13px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .dot{width:10px;height:10px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(255,107,107,.18)}
+.brand .name{font-size:20px;font-weight:800;letter-spacing:.06em;color:var(--ink)}
+.stats{display:flex;gap:9px}
+.stat{position:relative;flex:1;background:rgba(255,255,255,.72);backdrop-filter:blur(6px);border-radius:15px;padding:9px 13px;border:1px solid rgba(255,255,255,.6);overflow:hidden}
+.stat .k{font-size:18px;color:var(--ink-soft);font-weight:700;white-space:nowrap;letter-spacing:.02em}
+.stat .k i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:1px}
+.stat .v{font-size:32px;font-weight:900;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:1px}
+.stat .d{position:absolute;right:11px;top:10px;font-size:20px;font-weight:900;opacity:0;transform:translateY(-4px);transition:.35s}
+.stat .d.up{opacity:1;transform:none;color:#0f9d58}
+.stat .d.down{opacity:1;transform:none;color:#e04a5f}
+.stat.w .v{color:#c2790b}.stat.w .k i{background:#ffb703}
+.stat.h .v{color:#0d8f86}.stat.h .k i{background:#4ecdc4}
+.stat.f .v{color:#d0437a}.stat.f .k i{background:#ff8fab}
+.beatbar{height:6px;border-radius:99px;background:rgba(42,28,46,.12);overflow:hidden}
+.beatbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--coral));transition:width 90ms linear}
+
+/* ---------- 主体 ---------- */
+.main{position:relative;z-index:3;flex:1;display:flex;flex-direction:column;padding:16px 34px 18px;min-height:0}
+.scene{position:relative;flex:1 1 auto;min-height:380px;border-radius:28px;overflow:hidden;
+  background:linear-gradient(160deg,#fff3e2,#ffd9c0);box-shadow:0 18px 40px rgba(120,60,40,.16)}
+.scene .sun{position:absolute;width:220px;height:220px;border-radius:50%;right:-44px;top:-50px;background:radial-gradient(circle,#fff0b8,#ffd98a);opacity:.85}
+.scene .hill{position:absolute;left:-10%;right:-10%;bottom:-17%;height:44%;border-radius:50% 50% 0 0/82% 82% 0 0;opacity:.55}
+.ageTag{position:absolute;left:24px;top:22px;z-index:2;background:rgba(42,28,46,.86);color:#fff;font-size:21px;font-weight:800;padding:7px 15px;border-radius:99px;letter-spacing:.04em}
+.sceneTitle{position:absolute;left:24px;top:70px;right:186px;z-index:2}
+.sceneTitle .q{font-size:37px;font-weight:900;line-height:1.2;color:var(--ink);letter-spacing:-.01em}
+.sceneTitle .c{font-size:20px;color:var(--ink-soft);margin-top:8px;font-weight:500;line-height:1.4}
+
+/* 角色 */
+.char{position:absolute;right:16px;bottom:6px;width:200px;height:290px;pointer-events:none;z-index:1}
+.char svg{width:100%;height:100%;overflow:visible}
+
+/* ---------- 选项 ---------- */
+.choices{flex:0 0 auto;display:flex;flex-direction:column;gap:10px;padding:16px 0 0}
+.opt{position:relative;display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);
+  border-radius:19px;padding:16px 18px;cursor:pointer;transition:transform .14s ease, box-shadow .2s ease, opacity .3s ease;
+  box-shadow:0 6px 18px rgba(90,40,60,.08)}
+.opt:active{transform:scale(.975)}
+.opt .idx{width:44px;height:44px;flex:0 0 44px;border-radius:13px;display:grid;place-items:center;
+  font-size:23px;font-weight:900;color:#fff}
+.opt .txt{flex:1;min-width:0}
+.opt .t{font-size:27px;font-weight:800;color:var(--ink);line-height:1.2}
+.opt .s{font-size:19px;color:var(--ink-soft);margin-top:3px;font-weight:500;line-height:1.32}
+.opt .go{font-size:30px;color:var(--ink-soft);opacity:.3;flex:0 0 auto}
+.opt.picked{box-shadow:0 0 0 4px rgba(255,107,107,.42), 0 10px 26px rgba(90,40,60,.14)}
+.opt.fade{opacity:.22;transform:scale(.96);pointer-events:none}
+.hint{flex:0 0 auto;text-align:center;font-size:18px;color:var(--ink-soft);opacity:.55;padding:10px 0 0;font-weight:500}
+
+/* ---------- 结局预告：填掉底部空白 + 转化钩子 ---------- */
+.teaser{flex:0 0 auto;margin-top:12px;background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.7);border-radius:20px;padding:13px 15px}
+.teaser .th{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.teaser .tt{font-size:18px;font-weight:800;color:var(--ink)}
+.teaser .tc{font-size:15px;color:var(--ink-soft);font-weight:600}
+.teaser .row{display:flex;gap:7px}
+.teaser .cell{flex:1;background:rgba(42,28,46,.07);border-radius:12px;padding:8px 2px;text-align:center}
+.teaser .cell i{display:block;width:22px;height:22px;margin:0 auto 5px;border-radius:7px;background:rgba(42,28,46,.24);position:relative}
+.teaser .cell i::after{content:'';position:absolute;left:6px;top:9px;width:11px;height:2px;background:rgba(255,255,255,.8);border-radius:2px;transform:rotate(-34deg)}
+.teaser .cell span{font-size:13px;color:var(--ink-soft);font-weight:700;letter-spacing:.02em}
+
+/* ---------- 结算 ---------- */
+.result{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:56px 48px;text-align:center;background:linear-gradient(170deg,#fff6ec,#ffe3d3)}
+.result.show{display:flex;animation:fadeUp .45s cubic-bezier(.2,.9,.3,1)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.result .badge{width:120px;height:120px;border-radius:36px;display:grid;place-items:center;margin-bottom:26px;
+  box-shadow:0 16px 36px rgba(120,60,40,.22)}
+.result .badge svg{width:66px;height:66px}
+.result h2{font-size:58px;font-weight:900;color:var(--ink);letter-spacing:-.02em;margin:0;line-height:1.1}
+.result .sub{font-size:26px;color:var(--ink-soft);margin-top:14px;font-weight:500;line-height:1.5;max-width:520px}
+.result .sum{display:flex;gap:14px;margin:34px 0 8px}
+.result .sum .chip{background:rgba(255,255,255,.8);border-radius:16px;padding:12px 20px;font-size:22px;font-weight:700;color:var(--ink)}
+.result .sum .chip b{font-size:30px;font-weight:900;margin-left:6px}
+.cta{margin-top:38px;display:flex;flex-direction:column;align-items:center;gap:16px;width:100%}
+.ctaBtn{width:100%;max-width:520px;border:0;border-radius:26px;padding:30px 28px;cursor:pointer;
+  background:linear-gradient(135deg,#ff8fab,#ff6b6b);color:#fff;font-size:36px;font-weight:900;letter-spacing:.02em;
+  box-shadow:0 14px 32px rgba(255,107,107,.45);font-family:inherit;animation:pulse 2.2s ease-in-out infinite}
+/* 只脉冲光晕，不动几何：广告平台对几何抖动的 CTA 兼容性差，位图也要求 CTA 框位置稳定 */
+@keyframes pulse{0%,100%{box-shadow:0 14px 32px rgba(255,107,107,.45)}50%{box-shadow:0 14px 46px rgba(255,107,107,.78)}}
+.ctaBtn:active{transform:scale(.97)}
+.storeBadge{display:flex;align-items:center;gap:12px;background:rgba(42,28,46,.9);color:#fff;border-radius:99px;padding:12px 24px;font-size:22px;font-weight:700}
+.replay{margin-top:6px;background:none;border:0;color:var(--ink-soft);font-size:24px;font-weight:600;cursor:pointer;font-family:inherit;text-decoration:underline}
+
+/* ---------- 浮层 ---------- */
+.toast{position:absolute;left:0;right:0;top:0;z-index:20;display:flex;justify-content:center;pointer-events:none}
+.toast .in{margin-top:170px;background:rgba(42,28,46,.92);color:#fff;border-radius:99px;padding:16px 30px;font-size:28px;font-weight:800;
+  animation:toastIn .5s cubic-bezier(.2,.9,.3,1)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-18px) scale(.9)}to{opacity:1;transform:none}}
+.flash{position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0;background:#fff;transition:opacity .28s ease}
+.flash.on{opacity:.85;transition:none}
+</style>
+</head>
+<body>
+<div id="viewport">
+<div id="stage">
+  <div class="bg" id="bg"></div>
+  <div class="blob b1" data-decor="1"></div><div class="blob b2" data-decor="1"></div><div class="blob b3" data-decor="1"></div>
+  <div class="grain" data-decor="1"></div>
+
+  <div class="hud">
+    <div class="brand"><span class="dot"></span><span class="name">人生岔路口</span></div>
+    <div class="stats">
+      <div class="stat w"><div class="k"><i></i>财富</div><div class="v" id="v-w">50</div><div class="d" id="d-w"></div></div>
+      <div class="stat h"><div class="k"><i></i>健康</div><div class="v" id="v-h">60</div><div class="d" id="d-h"></div></div>
+      <div class="stat f"><div class="k"><i></i>幸福</div><div class="v" id="v-f">55</div><div class="d" id="d-f"></div></div>
+    </div>
+    <div class="beatbar"><i id="beatfill"></i></div>
+  </div>
+
+  <div class="main">
+    <div class="scene" id="scene">
+      <div class="sun" data-decor="1"></div>
+      <div class="hill" id="hill" data-decor="1"></div>
+      <div class="ageTag" id="ageTag">22岁</div>
+      <div class="char" id="char"></div>
+      <div class="sceneTitle">
+        <div class="q" id="sceneQ"></div>
+        <div class="c" id="sceneC"></div>
+      </div>
+    </div>
+    <div class="choices" id="choices"></div>
+    <div class="hint" id="hint">点一个选项，看看这条路通向哪</div>
+    <div class="teaser">
+      <div class="th"><div class="tt">你可能走向的 6 种人生</div><div class="tc">完整版 12 种结局</div></div>
+      <div class="row" id="teaserRow"></div>
+    </div>
+  </div>
+
+  <div class="flash" id="flash"></div>
+  <div class="toast" id="toast"></div>
+
+  <div class="result" id="result">
+    <div class="badge" id="rBadge"></div>
+    <h2 id="rTitle"></h2>
+    <div class="sub" id="rSub"></div>
+    <div class="sum" id="rSum"></div>
+    <div class="cta">
+      <button class="ctaBtn" id="ctaBtn" data-testid="cta">立即安装 · 解锁全部人生</button>
+      <div class="storeBadge" id="storeBadge">★ App Store / 安卓下载</div>
+      <button class="replay" id="replay">再开一次人生</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= 可配置区（发行/广告接入时改这里） ================= */
+var CONFIG = {
+  // CTA 落点：优先用 ?cta= 传参；否则落到作品页的联系区（客户正式接入时替换成自己的商店链接）
+  storeUrl: (location.search.match(/[?&]cta=([^&]+)/) || [])[1] || 'demo.html#contact',
+  ctaText: '立即安装 · 解锁全部人生',
+  brandSub: '12 种人生结局，看看你会走到哪',
+  beatSeconds: 8
+};
+/* ==================================================================== */
+
+var stage = document.getElementById('stage');
+var els = {
+  bg:document.getElementById('bg'), hill:document.getElementById('hill'),
+  ageTag:document.getElementById('ageTag'), sceneQ:document.getElementById('sceneQ'),
+  sceneC:document.getElementById('sceneC'), choices:document.getElementById('choices'),
+  hint:document.getElementById('hint'), char:document.getElementById('char'),
+  fill:document.getElementById('beatfill'), toast:document.getElementById('toast'),
+  flash:document.getElementById('flash'), result:document.getElementById('result'),
+  rBadge:document.getElementById('rBadge'), rTitle:document.getElementById('rTitle'),
+  rSub:document.getElementById('rSub'), rSum:document.getElementById('rSum'),
+  ctaBtn:document.getElementById('ctaBtn'), storeBadge:document.getElementById('storeBadge'),
+  replay:document.getElementById('replay')
+};
+var STATS = ['w','h','f'];
+var statEl = {}, deltaEl = {};
+STATS.forEach(function(k){ statEl[k]=document.getElementById('v-'+k); deltaEl[k]=document.getElementById('d-'+k); });
+
+/* ================= 剧本 ================= */
+var BEATS = [
+  { age:'22岁', q:'毕业季到了，你要去哪？', c:'一份 offer摆在面前，人生开始分叉',
+    theme:{bg:'linear-gradient(160deg,#fff3e2,#ffd9c0)', hill:'#ffbfa4'},
+    opts:[
+      {t:'进大厂', s:'稳定高薪，但格子间是尽头', c:'#5b8def', d:{w:14,h:-4,f:-2}, tag:'tie'},
+      {t:'回小城创业', s:'自己说了算，可能一无所有', c:'#ff8f4a', d:{w:-6,h:4,f:12}, tag:'case'},
+      {t:'继续读书', s:'多几年没收入，但多几张证书', c:'#7c5cf0', d:{w:2,h:8,f:4}, tag:'book'}
+    ]},
+  { age:'26岁', q:'存款到六位数，你怎么做？', c:'同事说买房最稳，你想信自己的判断',
+    theme:{bg:'linear-gradient(160deg,#eaf4ff,#cfe4ff)', hill:'#9fc6f5'},
+    opts:[
+      {t:'咬牙买房', s:'有家了，但月供压得喘不过气', c:'#3f7fd0', d:{w:16,h:-8,f:2}, tag:'house'},
+      {t:'买指数基金', s:'不焦虑，但钱看起来没变多', c:'#2fb59a', d:{w:9,h:2,f:3}, tag:'chart'},
+      {t:'辞职去旅行', s:'照片很美，回来存款少了一半', c:'#ff9f43', d:{w:-12,h:10,f:14}, tag:'case'}
+    ]},
+  { age:'31岁', q:'一个人在深夜发来消息', s:'你盯着屏幕想了很久', c:'', theme:null,
+    opts:[
+      {t:'答应她', s:'从此有人分担，也有人等你', c:'#ff6b8f', d:{w:-2,h:4,f:13}, tag:'ring'},
+      {t:'先谈钱', s:'把话说清楚，浪漫少一点', c:'#8892a6', d:{w:5,h:0,f:-5}, tag:'tie'}
+    ]},
+  { age:'35岁', q:'老板说：这个项目，跟不跟？', c:'跟，可能升职；不跟，可能被边缘化',
+    theme:{bg:'linear-gradient(160deg,#f2eeff,#ded6ff)', hill:'#b9a7ef'},
+    opts:[
+      {t:'跟，赌一把', s:'两年后你成了主心骨', c:'#8b5cf6', d:{w:13,h:-10,f:2}, tag:'tie'},
+      {t:'不跟，躺平', s:'准时下班，头发还在', c:'#3ec7a0', d:{w:-6,h:12,f:8}, tag:'sofa'},
+      {t:'带团队单干', s:'从执行变老板，风险自己扛', c:'#ff7a45', d:{w:16,h:-7,f:-4}, tag:'case'}
+    ]},
+  { age:'45岁', q:'孩子问：爸爸你快乐吗？', c:'这个问题你很久没想过',
+    theme:{bg:'linear-gradient(160deg,#fff0f0,#ffdada)', hill:'#f7a9a9'},
+    opts:[
+      {t:'为了孩子留下来', s:'稳定，也确实错过了自己', c:'#ef6b6b', d:{w:6,h:-2,f:3}, tag:'house'},
+      {t:'去追想追的', s:'晚了，但晚了也还是去了', c:'#f2a33c', d:{w:-4,h:3,f:14}, tag:'case'},
+      {t:'全家一起远行', s:'钱紧了，故事多了', c:'#4ecdc4', d:{w:-9,h:9,f:16}, tag:'case'}
+    ]}
+];
+
+/* ================= 结局 ================= */
+var ENDINGS = [
+  {id:'rich',   name:'顶流人生',   sub:'你把每一步都换成了数字，数字也换来了你。',
+   color:'#ffb703', icon:'<path d="M32 6l7.2 14.6L55 22.6l-11 10.7 2.6 15.5L32 42l-14.6 7.8L20 33.3 9 22.6l15.8-2z" fill="#fff"/>', test:function(s){return s.w>=s.h && s.w>=s.f && s.w>=70;}},
+  {id:'balanced',name:'刚刚好的人生', sub:'不极致，不潦倒。有人问你过得好吗，你说还行。',
+   color:'#4ecdc4', icon:'<circle cx="32" cy="32" r="20" fill="#fff"/><circle cx="26" cy="29" r="3" fill="#2a1c2e"/><circle cx="38" cy="29" r="3" fill="#2a1c2e"/><path d="M24 40c3 4 13 4 16 0" stroke="#2a1c2e" stroke-width="3" fill="none" stroke-linecap="round"/>', test:function(s){return s.w>=40&&s.h>=40&&s.f>=40&&!(s.w>=70||s.f>=80||s.h>=78);}},
+  {id:'happy', name:'松弛的人生', sub:'你没赢下很多，但你没输掉自己。',
+   color:'#ff8fab', icon:'<path d="M32 54c-12-7-18-15-18-23a10 10 0 0118-6 10 10 0 0118 6c0 8-6 16-18 23z" fill="#fff"/>', test:function(s){return s.f>=s.w && s.f>=s.h && s.f>=70;}},
+  {id:'healthy',name:'硬朗的人生', sub:'身体是你唯一确定的东西，你把它守住了。',
+   color:'#3ec7a0', icon:'<path d="M32 54S12 42 12 27a10 10 0 0120-5 10 10 0 0120 5c0 15-20 27-20 27z" fill="#fff"/>', test:function(s){return s.h>=s.w && s.h>=s.f && s.h>=72;}},
+  {id:'flat',   name:'体面地停下', sub:'不是失败，是你终于选了不用再证明什么。',
+   color:'#8892a6', icon:'<path d="M14 40h36v6H14z" fill="#fff"/><circle cx="22" cy="26" r="7" fill="#fff"/>', test:function(s){return s.w<50&&s.f<62&&s.h>=38;}},
+  {id:'rough',  name:'硬撑的人生', sub:'每一项都差一点。你没垮，但也没赢。',
+   color:'#e0576b', icon:'<path d="M18 44l12-12 10 10 8-8 8 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>', test:function(s){return true;}}
+];
+
+/* ================= 状态 ================= */
+var S = { beat:0, stats:{w:50,h:60,f:55}, tags:[], ended:false, choicesMade:0, locked:false };
+window.__ad = { ready:false, beat:0, stats:null, ended:false, ending:null, choices:0, ctaVisible:false, errors:[] };
+
+/* ================= 缩放 ================= */
+function fit(){
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var s = Math.min(vw/720, vh/1280);
+  stage.style.transform = 'scale('+s+')';
+}
+window.addEventListener('resize', fit); fit();
+
+/* ================= 音频（程序化，零文件） ================= */
+var AC = null;
+function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } } if(AC && AC.state==='suspended') AC.resume(); return AC; }
+function tone(freq, dur, type, vol, slideTo){
+  var c = ac(); if(!c) return;
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = type||'sine'; o.frequency.setValueAtTime(freq, c.currentTime);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, c.currentTime+dur);
+  g.gain.setValueAtTime(0.0001, c.currentTime);
+  g.gain.exponentialRampToValueAtTime(vol||0.16, c.currentTime+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime+dur);
+  o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+dur+0.02);
+}
+var sfx = {
+  tap:  function(){ tone(660,0.09,'triangle',0.13,880); },
+  good: function(){ tone(523,0.12,'triangle',0.13); setTimeout(function(){tone(784,0.18,'triangle',0.13);},90); },
+  bad:  function(){ tone(320,0.16,'sawtooth',0.09,180); },
+  chime:function(){ [523,659,784,1047].forEach(function(f,i){ setTimeout(function(){tone(f,0.22,'sine',0.13);}, i*110); }); }
+};
+
+/* ================= 角色（纯 SVG，无外部资源） ================= */
+var SKIN='#f6c9a6', HAIR='#3a2b34';
+function drawChar(){
+  var tags = S.tags, extra = '';
+  if(tags.indexOf('tie')>=0) extra += '<path d="M97 168 l14 16 -14 44 -14 -44z" fill="#e04a5f"/>';
+  if(tags.indexOf('book')>=0) extra += '<rect x="58" y="196" width="20" height="26" rx="3" fill="#7c5cf0" transform="rotate(-12 68 209)"/>';
+  if(tags.indexOf('case')>=0) extra += '<rect x="132" y="236" width="30" height="26" rx="4" fill="#8b5cf6"/><path d="M140 236v-8h14v8" stroke="#8b5cf6" stroke-width="3" fill="none"/>';
+  if(tags.indexOf('house')>=0) extra += '<path d="M118 150l16-14 16 14v16h-32z" fill="#ff8f4a"/>';
+  if(tags.indexOf('ring')>=0) extra += '<circle cx="118" cy="196" r="4" fill="#ffd166"/>';
+  if(tags.indexOf('sofa')>=0) extra += '<rect x="118" y="214" width="46" height="20" rx="8" fill="#3ec7a0"/>';
+  if(tags.indexOf('chart')>=0) extra += '<rect x="124" y="196" width="8" height="20" rx="2" fill="#2fb59a"/><rect x="136" y="188" width="8" height="28" rx="2" fill="#2fb59a"/><rect x="148" y="180" width="8" height="36" rx="2" fill="#2fb59a"/>';
+  var smile = S.stats.f>=60 ? 'M-9 3c4 5 14 5 18 0' : 'M-9 6h18';
+  els.char.innerHTML =
+  '<svg viewBox="0 0 210 300">' +
+    '<ellipse cx="105" cy="284" rx="44" ry="7" fill="rgba(42,28,46,.16)"/>' +
+    '<path d="M86 220h16v58H86zM108 220h16v58h-16z" fill="#3a3550"/>' +
+    '<path d="M84 274h20v8H84zM106 274h20v8h-20z" fill="#2a2438"/>' +
+    '<path d="M76 144h58c13 0 21 10 23 23l7 56H46l7-56c2-13 10-23 23-23z" fill="#2f7d8c"/>' +
+    '<path d="M76 144h58c13 0 21 10 23 23l2 16H51l2-16c2-13 10-23 23-23z" fill="#3d99a9"/>' +
+    '<circle cx="105" cy="118" r="42" fill="'+(S.stats.h>=70?'#f7d3b3':SKIN)+'"/>' +
+    '<path d="M63 112c0-26 19-42 42-42s42 16 42 42c0 4-2 6-6 4-6-3-14-6-36-6s-30 3-36 6c-4 2-6 0-6-4z" fill="'+(S.stats.w>=70?'#2b2b33':HAIR)+'"/>' +
+    '<circle cx="90" cy="118" r="4.6" fill="#2a1c2e"/><circle cx="120" cy="118" r="4.6" fill="#2a1c2e"/>' +
+    '<path d="' + smile + '" stroke="#2a1c2e" stroke-width="3.4" fill="none" stroke-linecap="round" transform="translate(105 136)"/>' +
+    extra +
+  '</svg>';
+}
+
+/* ================= 渲染一屏 ================= */
+function renderBeat(){
+  var b = BEATS[S.beat];
+  els.ageTag.textContent = b.age;
+  els.sceneQ.textContent = b.q;
+  els.sceneC.textContent = b.c || '';
+  if(b.theme){ els.bg.style.background = b.theme.bg; els.hill.style.background = b.theme.hill; }
+  els.choices.innerHTML = '';
+  var letters = ['A','B','C'];
+  b.opts.forEach(function(o,i){
+    var el = document.createElement('div');
+    el.className = 'opt'; el.setAttribute('data-testid','opt'+i); el.setAttribute('role','button');
+    el.innerHTML =
+      '<div class="idx" style="background:'+o.c+'">'+letters[i]+'</div>' +
+      '<div class="txt"><div class="t">'+o.t+'</div><div class="s">'+o.s+'</div></div>' +
+      '<div class="go">›</div>';
+    el.addEventListener('click', function(){ pick(i); });
+    els.choices.appendChild(el);
+  });
+  drawChar();
+  els.hint.textContent = '点一个选项，看看这条路通向哪';
+}
+
+/* ================= 选择处理 ================= */
+function pick(i){
+  if(S.locked || S.ended) return;
+  S.locked = true;
+  var b = BEATS[S.beat], o = b.opts[i];
+  sfx.tap();
+  var nodes = els.choices.querySelectorAll('.opt');
+  if(nodes[i]){ nodes[i].classList.add('picked'); }
+  for(var k=0;k<nodes.length;k++) if(k!==i) nodes[k].classList.add('fade');
+  if(o.tag && S.tags.indexOf(o.tag)<0) S.tags.push(o.tag);
+  var d = o.d||{}, any=false;
+  STATS.forEach(function(s){
+    var delta = d[s]||0; if(!delta) return;
+    var before = S.stats[s];
+    S.stats[s] = Math.max(0, Math.min(100, before+delta));
+    var real = S.stats[s]-before;
+    statEl[s].textContent = S.stats[s];
+    var de = deltaEl[s];
+    de.textContent = (real>0?'+':'')+real;
+    de.className = 'd '+(real>0?'up':'down');
+    any = true;
+  });
+  if(any){ setTimeout(function(){ sfx[delta>=0?'good':'bad'](); },120); }
+  S.choicesMade++; window.__ad.choices = S.choicesMade;
+  els.flash.classList.add('on');
+  setTimeout(function(){ els.flash.classList.remove('on'); },30);
+  showToast(o.t);
+  setTimeout(function(){
+    els.toast.innerHTML='';
+    S.locked = false;
+    S.beat++;
+    if(S.beat >= BEATS.length){ finish(); } else { renderBeat(); renderTeaser(); startTimer(); }
+  }, 900);
+}
+
+function showToast(text){
+  els.toast.innerHTML = '<div class="in">'+text+'</div>';
+}
+
+/* ================= 计时条 ================= */
+var timerId=null, timerStart=0;
+function startTimer(){
+  clearInterval(timerId);
+  var dur = CONFIG.beatSeconds*1000;
+  timerStart = Date.now();
+  timerId = setInterval(function(){
+    var p = Math.min(1,(Date.now()-timerStart)/dur);
+    els.fill.style.width = (p*100)+'%';
+    if(p>=1){ clearInterval(timerId); els.fill.style.width='100%'; autoSkip(); }
+  }, 90);
+}
+function autoSkip(){
+  if(S.locked || S.ended) return;
+  var b = BEATS[S.beat];
+  showToast('你犹豫了……时间替你做了决定');
+  setTimeout(function(){ pick(Math.floor(Math.random()*b.opts.length)); }, 500);
+}
+
+/* ================= 结局预告 ================= */
+function renderTeaser(){
+  var names = ['顶流','刚刚好','松弛','硬朗','停下','硬撑'];
+  document.getElementById('teaserRow').innerHTML =
+    names.map(function(n){ return '<div class="cell"><i></i><span>'+n+'</span></div>'; }).join('');
+}
+
+/* ================= 结算 ================= */
+function finish(){
+  S.ended = true; window.__ad.ended = true;
+  clearInterval(timerId);
+  sfx.chime();
+  var s = S.stats, ending = ENDINGS.find(function(e){ return e.test(s); }) || ENDINGS[ENDINGS.length-1];
+  window.__ad.ending = ending.id;
+  els.rBadge.style.background = 'linear-gradient(135deg,'+ending.color+',#ff8fab)';
+  els.rBadge.innerHTML = '<svg viewBox="0 0 64 64">'+ending.icon+'</svg>';
+  els.rTitle.textContent = ending.name;
+  els.rSub.textContent = ending.sub;
+  els.rSum.innerHTML =
+    '<div class="chip">财富<b>'+s.w+'</b></div><div class="chip">健康<b>'+s.h+'</b></div><div class="chip">幸福<b>'+s.f+'</b></div>';
+  els.ctaBtn.textContent = CONFIG.ctaText;
+  els.result.classList.add('show');
+  window.__ad.ctaVisible = true;
+}
+
+/* ================= CTA ================= */
+els.ctaBtn.addEventListener('click', function(){
+  sfx.chime();
+  var url = CONFIG.storeUrl || '';
+  if(url){ window.open(url, '_blank'); }
+  else { showToast('这里是商店链接位，接入时替换为自己的商店 URL'); }
+});
+els.replay.addEventListener('click', function(){
+  S.beat=0; S.stats={w:50,h:60,f:55}; S.tags=[]; S.ended=false; S.locked=false; S.choicesMade=0;
+  window.__ad.ended=false; window.__ad.ctaVisible=false; window.__ad.choices=0; window.__ad.beat=0;
+  els.result.classList.remove('show');
+  els.fill.style.width='0%';
+  renderBeat(); startTimer();
+});
+
+/* ================= 启动 ================= */
+document.addEventListener('pointerdown', function(){ ac(); }, {once:true});
+renderBeat(); renderTeaser(); startTimer();
+window.__ad.ready = true; window.__ad.beat = 0; window.__ad.stats = S.stats;
+})();
+</script>
+</body>
+</html>
