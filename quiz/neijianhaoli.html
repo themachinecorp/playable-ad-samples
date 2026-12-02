@@ -271,7 +271,8 @@ function finish(){
     $('btnBuy2').addEventListener('click', goBuy);
   }
   $('rFine').textContent = QUIZ.fine || '';
-  $('rRepro').textContent = QUIZ.reproNote || '同样的选择会得到同样的结果。';
+  $('rRepro').textContent = (QUIZ.reproNote || '同样的选择会得到同样的结果。')
+    + (TOKEN ? '　你的编号 ' + TOKEN : '');
   show(el.result);
   window.__quiz.scores = sc; window.__quiz.result = r.id; window.__quiz.answered = S.picked.length;
   track('complete',{result:r.id});
@@ -385,8 +386,13 @@ function buildShareCard(){
   g.fillText('二维码', qs2+55, by2+22);
   g.globalAlpha=1; g.textAlign='left';
   g.fillStyle=soft; g.globalAlpha=.6; g.font='500 22px '+FONT;
-  g.fillText(QUIZ.fine||'趣味自测，不构成专业诊断', 80, H-60);
+  g.fillText(QUIZ.cardFine||'趣味向内容，仅供娱乐参考', 80, H-60);
   g.globalAlpha=1;
+  if (TOKEN){
+    g.textAlign='right'; g.fillStyle=soft; g.globalAlpha=.5; g.font='600 22px '+FONT;
+    g.fillText('编号 ' + TOKEN, W-80, H-60);
+    g.globalAlpha=1; g.textAlign='left';
+  }
 
   window.__shareReady = true;
   return c;
