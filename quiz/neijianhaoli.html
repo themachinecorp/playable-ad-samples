@@ -29,6 +29,9 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
 .cover h1{font-size:42px;line-height:1.18;font-weight:900;letter-spacing:-.02em;margin:22px 0 0}
 .cover .sub{font-size:17px;line-height:1.6;color:var(--soft);margin:14px 0 0;font-weight:500}
 .cover .meta{margin-top:14px;font-size:13px;color:var(--soft);opacity:.75}
+.cover .price{margin-top:18px;background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:16px;
+  padding:13px 18px;font-size:13.5px;line-height:1.6;color:var(--soft);font-weight:600;max-width:330px}
+.cover .price b{color:var(--ink);font-weight:900}
 .cover .go{margin-top:34px;width:100%;max-width:320px;border:0;border-radius:20px;padding:19px 24px;cursor:pointer;
   background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-size:20px;font-weight:900;
   font-family:inherit;box-shadow:0 14px 30px rgba(255,107,107,.38)}
@@ -77,7 +80,9 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
 .acts button:active{transform:scale(.97)}
 .acts .pri{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;border-color:transparent;
   box-shadow:0 8px 20px rgba(255,107,107,.3)}
-.fine{margin-top:18px;font-size:12px;color:var(--soft);opacity:.6;text-align:center;line-height:1.6}
+.repro{margin-top:18px;font-size:12.5px;color:var(--soft);text-align:center;line-height:1.6;
+  background:rgba(255,255,255,.5);border-radius:12px;padding:10px 14px}
+.fine{margin-top:14px;font-size:12px;color:var(--soft);opacity:.6;text-align:center;line-height:1.6}
 </style>
 </head>
 <body>
@@ -90,6 +95,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
     <h1 id="cTitle">标题</h1>
     <div class="sub" id="cSub">副标题</div>
     <div class="meta" id="cMeta"></div>
+    <div class="price" id="cPrice"></div>
     <button class="go" id="btnStart">开始测试</button>
     <div class="hint">点完选项立刻出结果 · 可保存图片分享</div>
   </div>
@@ -114,13 +120,14 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;
       <button id="btnSave">保存结果图</button>
       <button class="pri" id="btnBuy">解锁完整版</button>
     </div>
+    <div class="repro" id="rRepro"></div>
     <div class="fine" id="rFine"></div>
   </div>
 </div></div>
 
 <script>
 /* ═══════════ 数据（由 build.py 从 quiz.json 注入）═══════════ */
-var QUIZ = {"id": "neijianhaoli", "title": "情绪内耗指数", "cover": {"tag": "心理学 · 趣味自测", "title": "你有多容易\n在脑子里内耗？", "sub": "同一件事，别人早就翻篇了，你可能已经想了三天。", "meta": "12 题 · 约 2 分钟 · 出专属报告", "cta": "开始测试"}, "theme": {"bg1": "#f4f0ff", "bg2": "#ffe4ea", "accent": "#8b5cf6", "accent2": "#c084fc"}, "buyUrl": "", "cta": "解锁完整版报告", "lockText": "试玩版只展示部分解读。解锁后可看完整报告、你的专属应对方案和「内耗急救包」。", "fine": "本测试为趣味向心理测评，不构成专业诊断或医疗建议。", "dimensions": [{"key": "self", "name": "自我要求", "max": 36, "min": -12}, {"key": "rum", "name": "反刍倾向", "max": 46, "min": -15}, {"key": "people", "name": "讨好倾向", "max": 19, "min": -7}, {"key": "bound", "name": "边界感", "max": 27, "min": -12}], "questions": [{"scene": "关于工作", "text": "同事把没做完的活顺手推给你，你的第一反应是？", "options": [{"t": "直接说「这不是我的事」", "s": {"people": -2, "bound": 3, "self": -1}}, {"t": "接下来，然后想一晚上怎么回", "s": {"people": 2, "bound": -2, "rum": 2, "self": 1}}, {"t": "接下来，而且要做得比他好", "s": {"people": 1, "self": 3, "bound": -1}}, {"t": "先问清楚这算谁的 KPI", "s": {"bound": 2, "people": -1, "self": -1}}]}, {"scene": "关于社交", "text": "发出去的消息十分钟没回，你会？", "options": [{"t": "没什么事，接着忙", "s": {"rum": -2, "self": -1}}, {"t": "反复看已读状态，编一套他讨厌我的解释", "s": {"rum": 3, "self": 1}}, {"t": "补发一条「是不是我哪里说错了」", "s": {"people": 2, "rum": 2, "bound": -2}}, {"t": "第二天当没发生", "s": {"rum": -1, "bound": 1}}]}, {"scene": "关于休息", "text": "周末躺了一天什么都没干，你的感觉是？", "options": [{"t": "爽，终于补回来了", "s": {"self": -2, "rum": -1}}, {"t": "爽，但晚上开始算这周欠了多少", "s": {"self": 2, "rum": 2}}, {"t": "有点愧疚，效率低就是懒", "s": {"self": 3, "bound": -1}}, {"t": "还行，但刷手机两小时更空虚", "s": {"rum": 2}}]}, {"scene": "关于决策", "text": "买一件 300 块的东西，你能考虑多久？", "options": [{"t": "当场就买", "s": {"rum": -2, "self": -1}}, {"t": "半小时，比价、翻测评、问三个朋友", "s": {"rum": 2, "self": 1}}, {"t": "三天，最后买了最开始那个", "s": {"rum": 3}}, {"t": "加购物车，等它降到 200 再买，然后忘了", "s": {"rum": 2, "self": 1}}]}, {"scene": "关于关系", "text": "朋友说「你最近是不是不太开心」，你会？", "options": [{"t": "否认，「没有啊」", "s": {"people": 2, "bound": -2, "rum": 1}}, {"t": "承认，然后讲半小时", "s": {"people": -1, "rum": 2, "bound": 1}}, {"t": "反问「我怎么了」，但心里已经慌", "s": {"people": 1, "rum": 2}}, {"t": "承认，「有点，最近挺累的」", "s": {"people": -2, "bound": 3, "self": -1}}]}, {"scene": "关于错误", "text": "当众说错一句话，之后你会？", "options": [{"t": "当场纠正，当没发生", "s": {"self": -1, "rum": -1, "bound": 2}}, {"t": "当场脸热，之后反复回想", "s": {"rum": 3, "self": 2}}, {"t": "当场脸热，下周还在想别人怎么想我", "s": {"rum": 3, "people": 2}}, {"t": "心里想：我怎么这么蠢，然后内耗三天", "s": {"self": 3, "rum": 2}}]}, {"scene": "关于父母", "text": "父母说「我们都是为你好」，你的反应是？", "options": [{"t": "知道他们是为我好，但还是很委屈", "s": {"people": 2, "bound": -1}}, {"t": "当场说「你们从没问过我要什么」", "s": {"bound": 3, "people": -2}}, {"t": "嗯嗯，然后自己生三天闷气", "s": {"rum": 3, "bound": -2}}, {"t": "理解，能理解", "s": {"people": -2, "self": -1, "bound": 1}}]}, {"scene": "关于承诺", "text": "答应了别人的事，但你已经很累了：", "options": [{"t": "照做，做不完就熬夜", "s": {"self": 2, "people": 2, "bound": -2}}, {"t": "说「我尽力」，然后拼到最后一刻", "s": {"self": 3, "bound": -1}}, {"t": "坦白说「我可能撑不住」", "s": {"bound": 3, "people": -1}}, {"t": "先接下来，回家再难受", "s": {"people": 1, "rum": 2}}]}, {"scene": "关于效率", "text": "同一件事，你脑子里会同时冒出几个念头？", "options": [{"t": "一个，做就是了", "s": {"rum": -3, "self": -1}}, {"t": "两三个，还互相打架", "s": {"rum": 2}}, {"t": "一串，从这件事联想到三年前", "s": {"rum": 3, "self": 1}}, {"t": "很多，而且每个都要想完才能动", "s": {"rum": 3, "self": 2, "bound": -1}}]}, {"scene": "关于休息", "text": "躺下之后，你最常做的是：", "options": [{"t": "回想今天哪里做得不好", "s": {"rum": 3, "self": 2}}, {"t": "刷手机刷到眼睛疼", "s": {"rum": 1, "self": -1}}, {"t": "翻来覆去想明天的安排", "s": {"rum": 2, "self": 1}}, {"t": "什么都不想，一会儿就睡了", "s": {"rum": -3, "self": -1}}]}, {"scene": "关于评价", "text": "看到别人发朋友圈文案被很多人点赞，你会？", "options": [{"t": "真厉害，然后关掉手机去忙自己的", "s": {"rum": -2, "self": -1}}, {"t": "心里酸一下，但也就一下", "s": {"rum": 1}}, {"t": "开始比较自己哪里不如人家", "s": {"self": 3, "rum": 2}}, {"t": "反复看那条，找自己的问题", "s": {"rum": 3, "self": 2}}]}, {"scene": "关于收尾", "text": "一天结束，你对今天的总结是？", "options": [{"t": "还行，做完了该做的", "s": {"self": -1, "rum": -1}}, {"t": "还行，但有 3 件事没做好", "s": {"self": 2, "rum": 1}}, {"t": "一塌糊涂，明天还得再来一遍", "s": {"self": 3, "rum": 2}}, {"t": "累了，脑子自动开始放明天的事", "s": {"rum": 2, "self": 1}}]}], "results": [{"id": "selfhigh", "name": "完美型｜你把标准定在了别人够不到的地方", "summary": "内耗指数高，且主要来自自我要求。你不是对自己苛刻，你是对自己不公平。", "need": {"self": {"min": 9}}, "body": ["你心里的那把尺子，刻度是按「不允许出错」来的。所以哪怕你做到了 80 分，脑子也会自动判你不及格。", "别人夸你「还不错」，你听到的是「他只是没发现你没做到 100」。"], "quote": "你不需要更努力，你需要把及格线降到 60 分。", "match": {"dominant": "self", "min": 60}}, {"id": "high", "name": "高敏型｜你的对手是你自己", "summary": "内耗指数偏高。你消耗的不是体力，是注意力。", "need": {"rum": {"min": 8}}, "body": ["别人的话你已经听完了，但它们还在你脑子里被反复播放。你不是睡不着，是不敢睡——因为今天还有件事没想明白。", "你的努力是真的，代价也是真的：别人花 10 分钟想通的事，你花 3 小时，最后得出的结论一模一样。"], "quote": "你今天已经很努力了，只是你的努力全用在了说服自己。", "match": {"dominant": "rum", "min": 68}}, {"id": "people", "name": "关系敏感型｜你替别人活了太多", "summary": "内耗指数高，主要来自讨好倾向。你的情绪成本，有一大半是替别人付的。", "need": {"people": {"min": 9}}, "body": ["你会在乎每一个人的脸色，包括那些根本不在意你的人。你的疲惫不是事多，是你要同时维护的关系太多。", "你以为自己只是「不想让人失望」，但你已经很久没问过自己：那我呢。"], "quote": "你把边界让出去的那一步，就是内耗开始的那一步。", "match": {"dominant": "people", "min": 62}}, {"id": "low", "name": "清醒型｜你的脑子很会放过你", "summary": "内耗指数低。你不是没有情绪，而是情绪来了能很快走。", "need": {"rum": {"max": 3}, "self": {"max": 3}}, "body": ["你的心理账户余额很健康：事情过去了就过去了，别人怎么看你，你并不真的在意。", "这在社交场上会显得有点「钝」——别人觉得你有情绪但你说没情绪，别人以为你冷漠。其实你不是没有标准，你只是不愿意为了合群去演。"], "quote": "你可能不是没心没肺，你是舍不得跟自己较劲。", "match": {"any": [{"dominant": "bound", "min": 60}, {"dims": {"rum": {"max": 30}, "self": {"max": 40}}}]}}, {"id": "mid", "name": "思考型｜你的内耗是有价值的", "summary": "内耗指数中等偏高。你的纠结不是软弱，是你的脑子在认真对待每一件事。", "need": {"rum": {"min": 4, "max": 7}}, "body": ["你会在一件事上停很久，但你停下来的地方通常是有价值的——你在权衡、在替对方着想、在提前预演最坏情况。", "问题在于你没给这些思考设一个截止时间，于是本来该花五分钟的决定，消耗了你整个晚上。"], "quote": "你不是想太多，你是没舍得给自己按暂停。", "match": null}], "full": {"body": ["【完整报告 · 你的内耗画像】", "· 你的内耗主来源：已定位到具体维度（不是笼统的「想太多」）。", "· 触发场景 TOP3：哪三类情境最容易让你启动内耗循环。", "· 反刍时长实测：你在最典型的场景里会反复想起多久。", "· 你的专属应对方案：3 条针对你类型的即时干预动作（不是通用建议）。", "· 内耗急救包：一句话咒语、一件 60 秒能做的事、一个停止内耗的提问。", "· 同类型对照：你和另外两类高内耗人群的区别在哪。"]}};
+var QUIZ = {"id": "neijianhaoli", "title": "情绪内耗指数", "cover": {"tag": "趣味向 · 状态报告", "title": "你有多容易\n在脑子里内耗？", "sub": "同一件事，别人早就翻篇了，你可能已经想了三天。", "meta": "12 题 · 约 2 分钟 · 实时生成报告", "cta": "开始测试"}, "theme": {"bg1": "#f4f0ff", "bg2": "#ffe4ea", "accent": "#8b5cf6", "accent2": "#c084fc"}, "buyUrl": "", "cta": "解锁完整报告 ¥0.99", "lockText": "免费版已包含：全部题目、结果报告、维度分数和分享长图。完整版包含完整解读、触发场景、专属应对方案与内耗急救包。", "fine": "本报告由你的选择实时生成——同样的选择会得到同样的结果。趣味向内容，仅供娱乐参考。", "dimensions": [{"key": "self", "name": "自我要求", "max": 36, "min": -12}, {"key": "rum", "name": "反刍倾向", "max": 46, "min": -15}, {"key": "people", "name": "讨好倾向", "max": 19, "min": -7}, {"key": "bound", "name": "边界感", "max": 27, "min": -12}], "questions": [{"scene": "关于工作", "text": "同事把没做完的活顺手推给你，你的第一反应是？", "options": [{"t": "直接说「这不是我的事」", "s": {"people": -2, "bound": 3, "self": -1}}, {"t": "接下来，然后想一晚上怎么回", "s": {"people": 2, "bound": -2, "rum": 2, "self": 1}}, {"t": "接下来，而且要做得比他好", "s": {"people": 1, "self": 3, "bound": -1}}, {"t": "先问清楚这算谁的 KPI", "s": {"bound": 2, "people": -1, "self": -1}}]}, {"scene": "关于社交", "text": "发出去的消息十分钟没回，你会？", "options": [{"t": "没什么事，接着忙", "s": {"rum": -2, "self": -1}}, {"t": "反复看已读状态，编一套他讨厌我的解释", "s": {"rum": 3, "self": 1}}, {"t": "补发一条「是不是我哪里说错了」", "s": {"people": 2, "rum": 2, "bound": -2}}, {"t": "第二天当没发生", "s": {"rum": -1, "bound": 1}}]}, {"scene": "关于休息", "text": "周末躺了一天什么都没干，你的感觉是？", "options": [{"t": "爽，终于补回来了", "s": {"self": -2, "rum": -1}}, {"t": "爽，但晚上开始算这周欠了多少", "s": {"self": 2, "rum": 2}}, {"t": "有点愧疚，效率低就是懒", "s": {"self": 3, "bound": -1}}, {"t": "还行，但刷手机两小时更空虚", "s": {"rum": 2}}]}, {"scene": "关于决策", "text": "买一件 300 块的东西，你能考虑多久？", "options": [{"t": "当场就买", "s": {"rum": -2, "self": -1}}, {"t": "半小时，比价、翻测评、问三个朋友", "s": {"rum": 2, "self": 1}}, {"t": "三天，最后买了最开始那个", "s": {"rum": 3}}, {"t": "加购物车，等它降到 200 再买，然后忘了", "s": {"rum": 2, "self": 1}}]}, {"scene": "关于关系", "text": "朋友说「你最近是不是不太开心」，你会？", "options": [{"t": "否认，「没有啊」", "s": {"people": 2, "bound": -2, "rum": 1}}, {"t": "承认，然后讲半小时", "s": {"people": -1, "rum": 2, "bound": 1}}, {"t": "反问「我怎么了」，但心里已经慌", "s": {"people": 1, "rum": 2}}, {"t": "承认，「有点，最近挺累的」", "s": {"people": -2, "bound": 3, "self": -1}}]}, {"scene": "关于错误", "text": "当众说错一句话，之后你会？", "options": [{"t": "当场纠正，当没发生", "s": {"self": -1, "rum": -1, "bound": 2}}, {"t": "当场脸热，之后反复回想", "s": {"rum": 3, "self": 2}}, {"t": "当场脸热，下周还在想别人怎么想我", "s": {"rum": 3, "people": 2}}, {"t": "心里想：我怎么这么蠢，然后内耗三天", "s": {"self": 3, "rum": 2}}]}, {"scene": "关于父母", "text": "父母说「我们都是为你好」，你的反应是？", "options": [{"t": "知道他们是为我好，但还是很委屈", "s": {"people": 2, "bound": -1}}, {"t": "当场说「你们从没问过我要什么」", "s": {"bound": 3, "people": -2}}, {"t": "嗯嗯，然后自己生三天闷气", "s": {"rum": 3, "bound": -2}}, {"t": "理解，能理解", "s": {"people": -2, "self": -1, "bound": 1}}]}, {"scene": "关于承诺", "text": "答应了别人的事，但你已经很累了：", "options": [{"t": "照做，做不完就熬夜", "s": {"self": 2, "people": 2, "bound": -2}}, {"t": "说「我尽力」，然后拼到最后一刻", "s": {"self": 3, "bound": -1}}, {"t": "坦白说「我可能撑不住」", "s": {"bound": 3, "people": -1}}, {"t": "先接下来，回家再难受", "s": {"people": 1, "rum": 2}}]}, {"scene": "关于效率", "text": "同一件事，你脑子里会同时冒出几个念头？", "options": [{"t": "一个，做就是了", "s": {"rum": -3, "self": -1}}, {"t": "两三个，还互相打架", "s": {"rum": 2}}, {"t": "一串，从这件事联想到三年前", "s": {"rum": 3, "self": 1}}, {"t": "很多，而且每个都要想完才能动", "s": {"rum": 3, "self": 2, "bound": -1}}]}, {"scene": "关于休息", "text": "躺下之后，你最常做的是：", "options": [{"t": "回想今天哪里做得不好", "s": {"rum": 3, "self": 2}}, {"t": "刷手机刷到眼睛疼", "s": {"rum": 1, "self": -1}}, {"t": "翻来覆去想明天的安排", "s": {"rum": 2, "self": 1}}, {"t": "什么都不想，一会儿就睡了", "s": {"rum": -3, "self": -1}}]}, {"scene": "关于评价", "text": "看到别人发朋友圈文案被很多人点赞，你会？", "options": [{"t": "真厉害，然后关掉手机去忙自己的", "s": {"rum": -2, "self": -1}}, {"t": "心里酸一下，但也就一下", "s": {"rum": 1}}, {"t": "开始比较自己哪里不如人家", "s": {"self": 3, "rum": 2}}, {"t": "反复看那条，找自己的问题", "s": {"rum": 3, "self": 2}}]}, {"scene": "关于收尾", "text": "一天结束，你对今天的总结是？", "options": [{"t": "还行，做完了该做的", "s": {"self": -1, "rum": -1}}, {"t": "还行，但有 3 件事没做好", "s": {"self": 2, "rum": 1}}, {"t": "一塌糊涂，明天还得再来一遍", "s": {"self": 3, "rum": 2}}, {"t": "累了，脑子自动开始放明天的事", "s": {"rum": 2, "self": 1}}]}], "results": [{"id": "selfhigh", "name": "完美型｜你把标准定在了别人够不到的地方", "summary": "内耗指数高，且主要来自自我要求。你不是对自己苛刻，你是对自己不公平。", "need": {"self": {"min": 9}}, "body": ["你心里的那把尺子，刻度是按「不允许出错」来的。所以哪怕你做到了 80 分，脑子也会自动判你不及格。", "别人夸你「还不错」，你听到的是「他只是没发现你没做到 100」。"], "quote": "你不需要更努力，你需要把及格线降到 60 分。", "match": {"dominant": "self", "min": 60}}, {"id": "high", "name": "高敏型｜你的对手是你自己", "summary": "内耗指数偏高。你消耗的不是体力，是注意力。", "need": {"rum": {"min": 8}}, "body": ["别人的话你已经听完了，但它们还在你脑子里被反复播放。你不是睡不着，是不敢睡——因为今天还有件事没想明白。", "你的努力是真的，代价也是真的：别人花 10 分钟想通的事，你花 3 小时，最后得出的结论一模一样。"], "quote": "你今天已经很努力了，只是你的努力全用在了说服自己。", "match": {"dominant": "rum", "min": 68}}, {"id": "people", "name": "关系敏感型｜你替别人活了太多", "summary": "内耗指数高，主要来自讨好倾向。你的情绪成本，有一大半是替别人付的。", "need": {"people": {"min": 9}}, "body": ["你会在乎每一个人的脸色，包括那些根本不在意你的人。你的疲惫不是事多，是你要同时维护的关系太多。", "你以为自己只是「不想让人失望」，但你已经很久没问过自己：那我呢。"], "quote": "你把边界让出去的那一步，就是内耗开始的那一步。", "match": {"dominant": "people", "min": 62}}, {"id": "low", "name": "清醒型｜你的脑子很会放过你", "summary": "内耗指数低。你不是没有情绪，而是情绪来了能很快走。", "need": {"rum": {"max": 3}, "self": {"max": 3}}, "body": ["你的内在状态很稳：事情过去了就过去了，别人怎么看你，你并不真的在意。", "这在社交场上会显得有点「钝」——别人觉得你有情绪但你说没情绪，别人以为你冷漠。其实你不是没有标准，你只是不愿意为了合群去演。"], "quote": "你可能不是没心没肺，你是舍不得跟自己较劲。", "match": {"any": [{"dominant": "bound", "min": 60}, {"dims": {"rum": {"max": 30}, "self": {"max": 40}}}]}}, {"id": "mid", "name": "思考型｜你的内耗是有价值的", "summary": "内耗指数中等偏高。你的纠结不是软弱，是你的脑子在认真对待每一件事。", "need": {"rum": {"min": 4, "max": 7}}, "body": ["你会在一件事上停很久，但你停下来的地方通常是有价值的——你在权衡、在替对方着想、在提前预演最坏情况。", "问题在于你没给这些思考设一个截止时间，于是本来该花五分钟的决定，消耗了你整个晚上。"], "quote": "你不是想太多，你是没舍得给自己按暂停。", "match": null}], "full": {"body": ["【完整报告 · 你的内耗画像】", "· 你的内耗主来源：已定位到具体维度（不是笼统的「想太多」）。", "· 触发场景 TOP3：哪三类情境最容易让你启动内耗循环。", "· 反刍时长实测：你在最典型的场景里会反复想起多久。", "· 你的专属应对方案：3 条针对你类型的即时干预动作（不是通用建议）。", "· 内耗急救包：一句话咒语、一件 60 秒能做的事、一个停止内耗的提问。", "· 同类型对照：你和另外两类高内耗人群的区别在哪。"]}, "reproNote": "你的结果由这 12 道题的选项实时算出，同样的选择会得到同样的报告。"};
 var TOKEN = (location.search.match(/[?&]t=([^&]+)/) || [])[1] || '';
 var BUY_URL = QUIZ.buyUrl || '';
 /* ════════════════════════════════════════════════════════════ */
@@ -146,6 +153,7 @@ function initCover(){
   $('cTitle').textContent = QUIZ.cover.title || '';
   $('cSub').textContent = QUIZ.cover.sub || '';
   $('cMeta').textContent = QUIZ.cover.meta || (QUIZ.questions.length + ' 题 · 约 2 分钟');
+  $('cPrice').innerHTML = QUIZ.priceNote || ('<b>免费</b>：全部题目 + 结果报告 + 分享长图<br><b>完整版 '+(QUIZ.price||'¥0.99')+'</b>：完整解读 + 专属方案');
   $('btnStart').textContent = QUIZ.cover.cta || '开始测试';
   document.title = QUIZ.cover.title || '趣味自测';
 }
@@ -263,6 +271,7 @@ function finish(){
     $('btnBuy2').addEventListener('click', goBuy);
   }
   $('rFine').textContent = QUIZ.fine || '';
+  $('rRepro').textContent = QUIZ.reproNote || '同样的选择会得到同样的结果。';
   show(el.result);
   window.__quiz.scores = sc; window.__quiz.result = r.id; window.__quiz.answered = S.picked.length;
   track('complete',{result:r.id});
@@ -272,6 +281,7 @@ function goBuy(){ if(BUY_URL){ location.href = BUY_URL; } else { track('click_bu
 
 $('btnStart').addEventListener('click', function(){ S.i=0;S.scores={};S.picked=[];S.locked=false; renderQ(); show(el.quiz); track('start'); });
 $('btnBuy').addEventListener('click', goBuy);
+$('btnSave').addEventListener('click', saveShareCard);
 /* ═══════════ 分享长图（增长引擎：用户截图发小红书 = 免费流量）═══════════ */
 function wrapText(ctx, text, maxW){
   var lines=[], line='';
@@ -381,6 +391,83 @@ function buildShareCard(){
   window.__shareReady = true;
   return c;
 }
+
+/* ═══════════ 商品主图 / 笔记封面（与分享长图同一套 canvas 体系）═══════════ */
+function buildCover(o){
+  o = o || {};
+  var W=1080, H=1440;
+  var c=document.createElement('canvas'); c.width=W; c.height=H;
+  var g=c.getContext('2d');
+  var theme=QUIZ.theme||{};
+  var c1=theme.bg1||'#fff4ec', c2=theme.bg2||'#ffe6d9', ac=theme.accent||'#ff6b6b', ac2=theme.accent2||'#ff8fab';
+  var ink=theme.ink||'#2a1c2e', soft=theme.soft||'#6b5566';
+  var FONT='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+  var grd=g.createLinearGradient(0,0,W,H);
+  grd.addColorStop(0,c1); grd.addColorStop(1,c2);
+  g.fillStyle=grd; g.fillRect(0,0,W,H);
+  g.save(); g.globalAlpha=.20; g.fillStyle=ac2;
+  g.beginPath(); g.arc(W-120,120,300,0,7); g.fill();
+  g.globalAlpha=.14; g.fillStyle=ac;
+  g.beginPath(); g.arc(80,H-160,340,0,7); g.fill(); g.restore();
+
+  g.textBaseline='middle'; g.textAlign='left';
+  var tag=o.tag||'趣味报告';
+  g.font='700 28px '+FONT;
+  var tagW=g.measureText(tag).width+72;
+  g.fillStyle='rgba(255,255,255,.72)';
+  if(g.roundRect){ g.beginPath(); g.roundRect(80,90,tagW,66,33); g.fill(); }
+  g.fillStyle=ink; g.globalAlpha=.7; g.fillText(tag, 116, 123); g.globalAlpha=1;
+
+  var title=o.title||(QUIZ.cover.title||'').replace(/\n/g,'');
+  g.fillStyle=ink; g.font='900 86px '+FONT; g.textBaseline='top';
+  var y=200;
+  wrapText(g,title,W-160).forEach(function(l){ g.fillText(l,80,y); y+=104; });
+  if(o.sub){
+    g.fillStyle=soft; g.font='500 38px '+FONT; y+=14;
+    wrapText(g,o.sub,W-170).forEach(function(l){ g.fillText(l,80,y); y+=52; });
+  }
+
+  var cy=y+56;
+  var cardH = 160 + (QUIZ.dimensions||[]).length*78 + 40;
+  g.fillStyle='rgba(255,255,255,.86)';
+  if(g.roundRect){ g.beginPath(); g.roundRect(80,cy,W-160,cardH,34); g.fill(); }
+  else g.fillRect(80,cy,W-160,cardH);
+  g.fillStyle=ink; g.font='900 46px '+FONT; g.textBaseline='top';
+  g.fillText((QUIZ.results[0].name||'').split('｜')[0], 120, cy+44);
+  g.fillStyle=soft; g.font='500 26px '+FONT;
+  g.fillText('你的四个维度得分', 120, cy+108);
+  var by=cy+160;
+  (QUIZ.dimensions||[]).forEach(function(d,i){
+    var v=[62,78,35,88,54][i%5];
+    g.fillStyle=ink; g.font='700 26px '+FONT; g.textBaseline='middle';
+    g.fillText(d.name, 120, by);
+    g.textAlign='right'; g.fillStyle=ac; g.font='800 30px '+FONT;
+    g.fillText(String(v), W-120, by-2); g.textAlign='left';
+    g.fillStyle='rgba(42,28,46,.10)';
+    if(g.roundRect){ g.beginPath(); g.roundRect(120,by+40,W-240,14,7); g.fill(); }
+    else g.fillRect(120,by+40,W-240,14);
+    g.fillStyle=ac2; var bw=(W-240)*v/100;
+    if(g.roundRect){ g.beginPath(); g.roundRect(120,by+40,Math.max(bw,14),14,7); g.fill(); }
+    else g.fillRect(120,by+40,Math.max(bw,14),14);
+    by+=78;
+  });
+
+  var px=W-80-250, py=H-200;
+  g.fillStyle=ac;
+  if(g.roundRect){ g.beginPath(); g.roundRect(px,py,250,96,28); g.fill(); }
+  else g.fillRect(px,py,250,96);
+  g.fillStyle='#fff'; g.font='900 46px '+FONT; g.textAlign='center';
+  g.fillText(o.price||'¥0.99', px+125, py+50);
+  g.textAlign='left';
+
+  g.fillStyle=ink; g.globalAlpha=.72; g.font='700 32px '+FONT;
+  g.fillText(o.foot||'免费玩 · 出结果 · 可分享', 80, H-140);
+  g.globalAlpha=.6; g.fillStyle=soft; g.font='500 24px '+FONT;
+  g.fillText(o.fine||'趣味向内容，仅供娱乐参考', 80, H-86);
+  g.globalAlpha=1;
+  return c;
+}
+window.__buildCover = function(o){ return buildCover(o); };
 
 function saveShareCard(){
   track('save');
