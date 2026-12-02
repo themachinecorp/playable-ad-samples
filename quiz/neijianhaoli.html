@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>情绪内耗指数</title>
+<style>
+:root{
+  --bg1:#fff4ec; --bg2:#ffe6d9; --ink:#2a1c2e; --soft:#6b5566;
+  --accent:#ff6b6b; --accent2:#ff8fab; --card:rgba(255,255,255,.86);
+  --line:rgba(42,28,46,.10);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;color:var(--ink);user-select:none}
+#app{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(170deg,var(--bg1),var(--bg2))}
+#stage{position:relative;width:390px;height:844px;max-width:100vw;max-height:100vh;overflow:hidden;flex:none;
+  display:flex;flex-direction:column}
+.layer{position:absolute;inset:0;display:none;flex-direction:column}
+.layer.on{display:flex}
+.grain{position:absolute;inset:0;z-index:0;opacity:.05;pointer-events:none;
+  background-image:radial-gradient(#2a1c2e 1px,transparent 1px);background-size:4px 4px}
+
+/* ── 封面 ── */
+.cover{align-items:center;justify-content:center;text-align:center;padding:40px 34px;z-index:2}
+.cover .tag{display:inline-block;background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:99px;
+  padding:8px 18px;font-size:13px;font-weight:700;color:var(--soft)}
+.cover h1{font-size:42px;line-height:1.18;font-weight:900;letter-spacing:-.02em;margin:22px 0 0}
+.cover .sub{font-size:17px;line-height:1.6;color:var(--soft);margin:14px 0 0;font-weight:500}
+.cover .meta{margin-top:14px;font-size:13px;color:var(--soft);opacity:.75}
+.cover .go{margin-top:34px;width:100%;max-width:320px;border:0;border-radius:20px;padding:19px 24px;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-size:20px;font-weight:900;
+  font-family:inherit;box-shadow:0 14px 30px rgba(255,107,107,.38)}
+.cover .go:active{transform:scale(.97)}
+.cover .hint{margin-top:16px;font-size:12.5px;color:var(--soft);opacity:.6}
+
+/* ── 答题 ── */
+.quiz{padding:26px 22px 0;z-index:2}
+.qtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.qtop .n{font-size:13px;font-weight:800;color:var(--soft)}
+.qtop .n b{color:var(--accent);font-size:17px}
+.qbar{height:5px;border-radius:99px;background:rgba(42,28,46,.10);overflow:hidden;margin-bottom:26px}
+.qbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .35s ease}
+.qtext{font-size:24px;font-weight:800;line-height:1.4;margin-bottom:22px;letter-spacing:-.01em}
+.qtext .h{display:block;font-size:13px;color:var(--soft);font-weight:600;margin-bottom:8px}
+.opts{display:flex;flex-direction:column;gap:11px;overflow-y:auto;padding-bottom:20px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:16px 18px;cursor:pointer;
+  font-size:16.5px;line-height:1.45;font-weight:600;transition:transform .13s ease,box-shadow .18s ease,opacity .25s;
+  box-shadow:0 4px 14px rgba(90,40,60,.06)}
+.opt:active{transform:scale(.98)}
+.opt.sel{box-shadow:0 0 0 3px rgba(255,107,107,.42);background:#fff}
+.opt.fade{opacity:.2;pointer-events:none}
+
+/* ── 结果 ── */
+.result{padding:30px 22px 24px;z-index:2;overflow-y:auto}
+.rtag{font-size:12.5px;font-weight:800;color:var(--soft);letter-spacing:.06em}
+.rname{font-size:38px;font-weight:900;letter-spacing:-.02em;margin:8px 0 0;line-height:1.15}
+.rsum{font-size:16.5px;line-height:1.6;color:var(--soft);margin:12px 0 0;font-weight:500}
+.bars{margin:24px 0 0;display:flex;flex-direction:column;gap:13px}
+.bar .bk{display:flex;justify-content:space-between;font-size:14px;font-weight:800;margin-bottom:6px}
+.bar .bk .bv{color:var(--accent);font-variant-numeric:tabular-nums}
+.bar .bt{height:9px;border-radius:99px;background:rgba(42,28,46,.10);overflow:hidden}
+.bar .bt i{display:block;height:100%;width:0;border-radius:99px;transition:width .9s cubic-bezier(.2,.9,.3,1)}
+.rbody{margin:24px 0 0;display:flex;flex-direction:column;gap:13px}
+.rbody p{margin:0;font-size:15.5px;line-height:1.75;color:var(--ink);font-weight:500}
+.rbody p b{font-weight:800}
+.rbody .quote{background:var(--card);border-left:3px solid var(--accent);border-radius:0 14px 14px 0;padding:14px 16px;font-size:16px;font-weight:700;line-height:1.65}
+.lock{margin-top:22px;background:linear-gradient(135deg,var(--accent2),var(--accent));border-radius:19px;padding:22px 20px;color:#fff;text-align:center}
+.lock .lt{font-size:19px;font-weight:900}
+.lock .ls{font-size:14px;opacity:.92;margin-top:8px;line-height:1.6;font-weight:500}
+.lock .buy{margin-top:16px;background:#fff;color:var(--accent);border:0;border-radius:14px;padding:13px 22px;
+  font-size:16px;font-weight:900;font-family:inherit;cursor:pointer;width:100%}
+.acts{display:flex;gap:10px;margin-top:18px}
+.acts button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px 10px;
+  font-size:14.5px;font-weight:800;color:var(--ink);font-family:inherit;cursor:pointer}
+.acts button:active{transform:scale(.97)}
+.acts .pri{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;border-color:transparent;
+  box-shadow:0 8px 20px rgba(255,107,107,.3)}
+.fine{margin-top:18px;font-size:12px;color:var(--soft);opacity:.6;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="app"><div id="stage">
+  <div class="grain"></div>
+
+  <!-- 封面 -->
+  <div class="layer cover on" id="L-cover">
+    <div class="tag" id="cTag">趣味自测</div>
+    <h1 id="cTitle">标题</h1>
+    <div class="sub" id="cSub">副标题</div>
+    <div class="meta" id="cMeta"></div>
+    <button class="go" id="btnStart">开始测试</button>
+    <div class="hint">点完选项立刻出结果 · 可保存图片分享</div>
+  </div>
+
+  <!-- 答题 -->
+  <div class="layer quiz" id="L-quiz">
+    <div class="qtop"><div class="n">第 <b id="qCur">1</b> / <span id="qTot">20</span> 题</div><div class="n" id="qTip"></div></div>
+    <div class="qbar"><i id="qFill"></i></div>
+    <div class="qtext"><span class="h" id="qScene"></span><span id="qText"></span></div>
+    <div class="opts" id="qOpts"></div>
+  </div>
+
+  <!-- 结果 -->
+  <div class="layer result" id="L-result">
+    <div class="rtag" id="rTag"></div>
+    <h2 class="rname" id="rName"></h2>
+    <div class="rsum" id="rSum"></div>
+    <div class="bars" id="rBars"></div>
+    <div class="rbody" id="rBody"></div>
+    <div id="rLock"></div>
+    <div class="acts">
+      <button id="btnSave">保存结果图</button>
+      <button class="pri" id="btnBuy">解锁完整版</button>
+    </div>
+    <div class="fine" id="rFine"></div>
+  </div>
+</div></div>
+
+<script>
+/* ═══════════ 数据（由 build.py 从 quiz.json 注入）═══════════ */
+var QUIZ = {"id": "neijianhaoli", "title": "情绪内耗指数", "cover": {"tag": "心理学 · 趣味自测", "title": "你有多容易\n在脑子里内耗？", "sub": "同一件事，别人早就翻篇了，你可能已经想了三天。", "meta": "12 题 · 约 2 分钟 · 出专属报告", "cta": "开始测试"}, "theme": {"bg1": "#f4f0ff", "bg2": "#ffe4ea", "accent": "#8b5cf6", "accent2": "#c084fc"}, "buyUrl": "", "cta": "解锁完整版报告", "lockText": "试玩版只展示部分解读。解锁后可看完整报告、你的专属应对方案和「内耗急救包」。", "fine": "本测试为趣味向心理测评，不构成专业诊断或医疗建议。", "dimensions": [{"key": "self", "name": "自我要求", "max": 36, "min": -12}, {"key": "rum", "name": "反刍倾向", "max": 46, "min": -15}, {"key": "people", "name": "讨好倾向", "max": 19, "min": -7}, {"key": "bound", "name": "边界感", "max": 27, "min": -12}], "questions": [{"scene": "关于工作", "text": "同事把没做完的活顺手推给你，你的第一反应是？", "options": [{"t": "直接说「这不是我的事」", "s": {"people": -2, "bound": 3, "self": -1}}, {"t": "接下来，然后想一晚上怎么回", "s": {"people": 2, "bound": -2, "rum": 2, "self": 1}}, {"t": "接下来，而且要做得比他好", "s": {"people": 1, "self": 3, "bound": -1}}, {"t": "先问清楚这算谁的 KPI", "s": {"bound": 2, "people": -1, "self": -1}}]}, {"scene": "关于社交", "text": "发出去的消息十分钟没回，你会？", "options": [{"t": "没什么事，接着忙", "s": {"rum": -2, "self": -1}}, {"t": "反复看已读状态，编一套他讨厌我的解释", "s": {"rum": 3, "self": 1}}, {"t": "补发一条「是不是我哪里说错了」", "s": {"people": 2, "rum": 2, "bound": -2}}, {"t": "第二天当没发生", "s": {"rum": -1, "bound": 1}}]}, {"scene": "关于休息", "text": "周末躺了一天什么都没干，你的感觉是？", "options": [{"t": "爽，终于补回来了", "s": {"self": -2, "rum": -1}}, {"t": "爽，但晚上开始算这周欠了多少", "s": {"self": 2, "rum": 2}}, {"t": "有点愧疚，效率低就是懒", "s": {"self": 3, "bound": -1}}, {"t": "还行，但刷手机两小时更空虚", "s": {"rum": 2}}]}, {"scene": "关于决策", "text": "买一件 300 块的东西，你能考虑多久？", "options": [{"t": "当场就买", "s": {"rum": -2, "self": -1}}, {"t": "半小时，比价、翻测评、问三个朋友", "s": {"rum": 2, "self": 1}}, {"t": "三天，最后买了最开始那个", "s": {"rum": 3}}, {"t": "加购物车，等它降到 200 再买，然后忘了", "s": {"rum": 2, "self": 1}}]}, {"scene": "关于关系", "text": "朋友说「你最近是不是不太开心」，你会？", "options": [{"t": "否认，「没有啊」", "s": {"people": 2, "bound": -2, "rum": 1}}, {"t": "承认，然后讲半小时", "s": {"people": -1, "rum": 2, "bound": 1}}, {"t": "反问「我怎么了」，但心里已经慌", "s": {"people": 1, "rum": 2}}, {"t": "承认，「有点，最近挺累的」", "s": {"people": -2, "bound": 3, "self": -1}}]}, {"scene": "关于错误", "text": "当众说错一句话，之后你会？", "options": [{"t": "当场纠正，当没发生", "s": {"self": -1, "rum": -1, "bound": 2}}, {"t": "当场脸热，之后反复回想", "s": {"rum": 3, "self": 2}}, {"t": "当场脸热，下周还在想别人怎么想我", "s": {"rum": 3, "people": 2}}, {"t": "心里想：我怎么这么蠢，然后内耗三天", "s": {"self": 3, "rum": 2}}]}, {"scene": "关于父母", "text": "父母说「我们都是为你好」，你的反应是？", "options": [{"t": "知道他们是为我好，但还是很委屈", "s": {"people": 2, "bound": -1}}, {"t": "当场说「你们从没问过我要什么」", "s": {"bound": 3, "people": -2}}, {"t": "嗯嗯，然后自己生三天闷气", "s": {"rum": 3, "bound": -2}}, {"t": "理解，能理解", "s": {"people": -2, "self": -1, "bound": 1}}]}, {"scene": "关于承诺", "text": "答应了别人的事，但你已经很累了：", "options": [{"t": "照做，做不完就熬夜", "s": {"self": 2, "people": 2, "bound": -2}}, {"t": "说「我尽力」，然后拼到最后一刻", "s": {"self": 3, "bound": -1}}, {"t": "坦白说「我可能撑不住」", "s": {"bound": 3, "people": -1}}, {"t": "先接下来，回家再难受", "s": {"people": 1, "rum": 2}}]}, {"scene": "关于效率", "text": "同一件事，你脑子里会同时冒出几个念头？", "options": [{"t": "一个，做就是了", "s": {"rum": -3, "self": -1}}, {"t": "两三个，还互相打架", "s": {"rum": 2}}, {"t": "一串，从这件事联想到三年前", "s": {"rum": 3, "self": 1}}, {"t": "很多，而且每个都要想完才能动", "s": {"rum": 3, "self": 2, "bound": -1}}]}, {"scene": "关于休息", "text": "躺下之后，你最常做的是：", "options": [{"t": "回想今天哪里做得不好", "s": {"rum": 3, "self": 2}}, {"t": "刷手机刷到眼睛疼", "s": {"rum": 1, "self": -1}}, {"t": "翻来覆去想明天的安排", "s": {"rum": 2, "self": 1}}, {"t": "什么都不想，一会儿就睡了", "s": {"rum": -3, "self": -1}}]}, {"scene": "关于评价", "text": "看到别人发朋友圈文案被很多人点赞，你会？", "options": [{"t": "真厉害，然后关掉手机去忙自己的", "s": {"rum": -2, "self": -1}}, {"t": "心里酸一下，但也就一下", "s": {"rum": 1}}, {"t": "开始比较自己哪里不如人家", "s": {"self": 3, "rum": 2}}, {"t": "反复看那条，找自己的问题", "s": {"rum": 3, "self": 2}}]}, {"scene": "关于收尾", "text": "一天结束，你对今天的总结是？", "options": [{"t": "还行，做完了该做的", "s": {"self": -1, "rum": -1}}, {"t": "还行，但有 3 件事没做好", "s": {"self": 2, "rum": 1}}, {"t": "一塌糊涂，明天还得再来一遍", "s": {"self": 3, "rum": 2}}, {"t": "累了，脑子自动开始放明天的事", "s": {"rum": 2, "self": 1}}]}], "results": [{"id": "selfhigh", "name": "完美型｜你把标准定在了别人够不到的地方", "summary": "内耗指数高，且主要来自自我要求。你不是对自己苛刻，你是对自己不公平。", "need": {"self": {"min": 9}}, "body": ["你心里的那把尺子，刻度是按「不允许出错」来的。所以哪怕你做到了 80 分，脑子也会自动判你不及格。", "别人夸你「还不错」，你听到的是「他只是没发现你没做到 100」。"], "quote": "你不需要更努力，你需要把及格线降到 60 分。", "match": {"dominant": "self", "min": 60}}, {"id": "high", "name": "高敏型｜你的对手是你自己", "summary": "内耗指数偏高。你消耗的不是体力，是注意力。", "need": {"rum": {"min": 8}}, "body": ["别人的话你已经听完了，但它们还在你脑子里被反复播放。你不是睡不着，是不敢睡——因为今天还有件事没想明白。", "你的努力是真的，代价也是真的：别人花 10 分钟想通的事，你花 3 小时，最后得出的结论一模一样。"], "quote": "你今天已经很努力了，只是你的努力全用在了说服自己。", "match": {"dominant": "rum", "min": 68}}, {"id": "people", "name": "关系敏感型｜你替别人活了太多", "summary": "内耗指数高，主要来自讨好倾向。你的情绪成本，有一大半是替别人付的。", "need": {"people": {"min": 9}}, "body": ["你会在乎每一个人的脸色，包括那些根本不在意你的人。你的疲惫不是事多，是你要同时维护的关系太多。", "你以为自己只是「不想让人失望」，但你已经很久没问过自己：那我呢。"], "quote": "你把边界让出去的那一步，就是内耗开始的那一步。", "match": {"dominant": "people", "min": 62}}, {"id": "low", "name": "清醒型｜你的脑子很会放过你", "summary": "内耗指数低。你不是没有情绪，而是情绪来了能很快走。", "need": {"rum": {"max": 3}, "self": {"max": 3}}, "body": ["你的心理账户余额很健康：事情过去了就过去了，别人怎么看你，你并不真的在意。", "这在社交场上会显得有点「钝」——别人觉得你有情绪但你说没情绪，别人以为你冷漠。其实你不是没有标准，你只是不愿意为了合群去演。"], "quote": "你可能不是没心没肺，你是舍不得跟自己较劲。", "match": {"any": [{"dominant": "bound", "min": 60}, {"dims": {"rum": {"max": 30}, "self": {"max": 40}}}]}}, {"id": "mid", "name": "思考型｜你的内耗是有价值的", "summary": "内耗指数中等偏高。你的纠结不是软弱，是你的脑子在认真对待每一件事。", "need": {"rum": {"min": 4, "max": 7}}, "body": ["你会在一件事上停很久，但你停下来的地方通常是有价值的——你在权衡、在替对方着想、在提前预演最坏情况。", "问题在于你没给这些思考设一个截止时间，于是本来该花五分钟的决定，消耗了你整个晚上。"], "quote": "你不是想太多，你是没舍得给自己按暂停。", "match": null}], "full": {"body": ["【完整报告 · 你的内耗画像】", "· 你的内耗主来源：已定位到具体维度（不是笼统的「想太多」）。", "· 触发场景 TOP3：哪三类情境最容易让你启动内耗循环。", "· 反刍时长实测：你在最典型的场景里会反复想起多久。", "· 你的专属应对方案：3 条针对你类型的即时干预动作（不是通用建议）。", "· 内耗急救包：一句话咒语、一件 60 秒能做的事、一个停止内耗的提问。", "· 同类型对照：你和另外两类高内耗人群的区别在哪。"]}};
+var TOKEN = (location.search.match(/[?&]t=([^&]+)/) || [])[1] || '';
+var BUY_URL = QUIZ.buyUrl || '';
+/* ════════════════════════════════════════════════════════════ */
+
+var $ = function(id){ return document.getElementById(id); };
+var S = { i:0, scores:{}, picked:[], locked:false };
+var el = { cover:$('L-cover'), quiz:$('L-quiz'), result:$('L-result') };
+
+function show(l){ el.cover.classList.remove('on'); el.quiz.classList.remove('on'); el.result.classList.remove('on'); l.classList.add('on'); }
+
+function initTheme(){
+  var t = QUIZ.theme || {};
+  var r = document.documentElement.style;
+  if(t.bg1) r.setProperty('--bg1',t.bg1);
+  if(t.bg2) r.setProperty('--bg2',t.bg2);
+  if(t.accent) r.setProperty('--accent',t.accent);
+  if(t.accent2) r.setProperty('--accent2',t.accent2);
+  if(t.ink) r.setProperty('--ink',t.ink);
+}
+
+function initCover(){
+  $('cTag').textContent = QUIZ.cover.tag || '趣味自测';
+  $('cTitle').textContent = QUIZ.cover.title || '';
+  $('cSub').textContent = QUIZ.cover.sub || '';
+  $('cMeta').textContent = QUIZ.cover.meta || (QUIZ.questions.length + ' 题 · 约 2 分钟');
+  $('btnStart').textContent = QUIZ.cover.cta || '开始测试';
+  document.title = QUIZ.cover.title || '趣味自测';
+}
+
+function renderQ(){
+  var q = QUIZ.questions[S.i];
+  $('qCur').textContent = S.i+1;
+  $('qTot').textContent = QUIZ.questions.length;
+  $('qScene').textContent = q.scene || '';
+  $('qText').textContent = q.text;
+  $('qTip').textContent = q.tip || '';
+  $('qFill').style.width = (S.i/QUIZ.questions.length*100)+'%';
+  var box = $('qOpts'); box.innerHTML='';
+  q.options.forEach(function(o,i){
+    var d = document.createElement('div');
+    d.className='opt'; d.setAttribute('data-testid','opt'+i); d.textContent=o.t;
+    d.addEventListener('click',function(){ pick(i); });
+    box.appendChild(d);
+  });
+}
+
+function pick(i){
+  if(S.locked) return; S.locked=true;
+  var q = QUIZ.questions[S.i], o = q.options[i];
+  var nodes = $('qOpts').querySelectorAll('.opt');
+  nodes[i].classList.add('sel');
+  for(var k=0;k<nodes.length;k++) if(k!==i) nodes[k].classList.add('fade');
+  Object.keys(o.s).forEach(function(dim){ S.scores[dim] = (S.scores[dim]||0) + o.s[dim]; });
+  S.picked.push(i);
+  setTimeout(function(){
+    S.locked=false; S.i++;
+    if(S.i>=QUIZ.questions.length){ finish(); } else { renderQ(); }
+  }, 210);
+}
+
+function normalized(){
+  // 每个维度归一到 0~100
+  var out={};
+  (QUIZ.dimensions||[]).forEach(function(d){
+    var lo = (d.min === undefined) ? 0 : d.min;
+    var span = (d.max && d.max > 0) ? d.max : 100;
+    var v = ((S.scores[d.key]||0) - lo) / span * 100;
+    out[d.key] = Math.max(0, Math.min(100, Math.round(v)));
+  });
+  return out;
+}
+
+/* 主导维度路由：先算出哪个维度最高，再据此定性。
+   比硬阈值准得多——同样是"反刍 72"，搭配"自我要求 100"和"自我要求 31"该是两种结论。 */
+function evalCond(m, sc, dk, dv){
+  if (!m) return false;
+  if (m.dominant && m.dominant !== dk) return false;
+  if (m.min !== undefined && dv < m.min) return false;
+  if (m.max !== undefined && dv > m.max) return false;
+  var dims = m.dims || {};
+  for (var d in dims){
+    var r = dims[d];
+    if (r.min !== undefined && (sc[d]||0) < r.min) return false;
+    if (r.max !== undefined && (sc[d]||0) > r.max) return false;
+  }
+  return true;
+}
+
+function matchResult(sc){
+  var dims = QUIZ.dimensions || [], rs = QUIZ.results || [];
+  var sorted = dims.slice().sort(function(a,b){ return (sc[b.key]||0)-(sc[a.key]||0); });
+  var dom = sorted[0];
+  var dk = dom ? dom.key : '', dv = dk ? (sc[dk]||0) : 0;
+  for (var i=0;i<rs.length;i++){
+    var m = rs[i].match;
+    if (!m) continue;
+    if (m.any){
+      for (var j=0;j<m.any.length;j++){
+        if (evalCond(m.any[j], sc, dk, dv)) return rs[i];
+      }
+    } else if (evalCond(m, sc, dk, dv)){
+      return rs[i];
+    }
+  }
+  return rs[rs.length-1];
+}
+
+function finish(){
+  var sc = normalized();
+  var r = matchResult(sc);
+  $('rTag').textContent = (QUIZ.result && QUIZ.result.tag) || '测试结果';
+  $('rName').textContent = r.name;
+  $('rSum').textContent = r.summary || '';
+  var bars = $('rBars'); bars.innerHTML='';
+  (QUIZ.dimensions||[]).forEach(function(d){
+    var v = sc[d.key]||0;
+    var el2=document.createElement('div'); el2.className='bar';
+    el2.innerHTML='<div class="bk"><span>'+d.name+'</span><span class="bv">'+v+'</span></div>'+
+                  '<div class="bt"><i style="background:linear-gradient(90deg,var(--accent2),var(--accent))"></i></div>';
+    bars.appendChild(el2);
+    setTimeout(function(){ el2.querySelector('.bt i').style.width=v+'%'; }, 60);
+  });
+  var body = $('rBody'); body.innerHTML='';
+  (r.body||[]).forEach(function(p){
+    var d=document.createElement('p'); d.textContent=p; body.appendChild(d);
+  });
+  if(r.quote){ var q=document.createElement('p'); q.className='quote'; q.textContent=r.quote; body.appendChild(q); }
+
+  // 付费墙：试玩版只给简版结果，完整报告需要令牌
+  var lock = $('rLock');
+  if(TOKEN && QUIZ.full && QUIZ.full.body){
+    var fb=document.createElement('div'); fb.className='rbody';
+    (QUIZ.full.body||[]).forEach(function(p){ var d=document.createElement('p'); d.textContent=p; fb.appendChild(d); });
+    lock.innerHTML=''; lock.appendChild(fb);
+    $('rFine').textContent = QUIZ.fine || '';
+  } else {
+    lock.innerHTML='<div class="lock"><div class="lt">解锁完整报告</div><div class="ls">'+
+      (QUIZ.lockText||'试玩版只展示部分内容。解锁后可看完整解读、进阶玩法和全部结局。')+
+      '</div><button class="buy" id="btnBuy2">'+(QUIZ.cta||'立即解锁')+'</button></div>';
+    $('btnBuy2').addEventListener('click', goBuy);
+  }
+  $('rFine').textContent = QUIZ.fine || '';
+  show(el.result);
+  window.__quiz.scores = sc; window.__quiz.result = r.id; window.__quiz.answered = S.picked.length;
+  track('complete',{result:r.id});
+}
+
+function goBuy(){ if(BUY_URL){ location.href = BUY_URL; } else { track('click_buy'); } }
+
+$('btnStart').addEventListener('click', function(){ S.i=0;S.scores={};S.picked=[];S.locked=false; renderQ(); show(el.quiz); track('start'); });
+$('btnBuy').addEventListener('click', goBuy);
+/* ═══════════ 分享长图（增长引擎：用户截图发小红书 = 免费流量）═══════════ */
+function wrapText(ctx, text, maxW){
+  var lines=[], line='';
+  for (var i=0;i<text.length;i++){
+    var ch=text[i];
+    if (ctx.measureText(line+ch).width > maxW && line){ lines.push(line); line=ch; }
+    else line += ch;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function buildShareCard(){
+  var W=1080, H=1440;
+  var c=document.createElement('canvas'); c.width=W; c.height=H;
+  var g=c.getContext('2d');
+  var theme=QUIZ.theme||{};
+  var c1=theme.bg1||'#fff4ec', c2=theme.bg2||'#ffe6d9', ac=theme.accent||'#ff6b6b', ac2=theme.accent2||'#ff8fab';
+  var ink=theme.ink||'#2a1c2e', soft=theme.soft||'#6b5566';
+
+  var grd=g.createLinearGradient(0,0,W,H);
+  grd.addColorStop(0,c1); grd.addColorStop(1,c2);
+  g.fillStyle=grd; g.fillRect(0,0,W,H);
+  // 装饰光斑
+  g.save(); g.globalAlpha=.22; g.fillStyle=ac2;
+  g.beginPath(); g.arc(W-140,190,260,0,7); g.fill();
+  g.globalAlpha=.16; g.fillStyle=ac;
+  g.beginPath(); g.arc(120,H-220,300,0,7); g.fill(); g.restore();
+
+  var r=matchResult(normalized());
+  var sc=normalized();
+  var FONT='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+
+  // 顶部标签
+  g.fillStyle=ink; g.globalAlpha=.62; g.font='600 30px '+FONT; g.textAlign='left'; g.textBaseline='top';
+  g.fillText(QUIZ.cover.tag||'趣味自测', 80, 90);
+  g.globalAlpha=1;
+
+  // 类型名（去掉 ｜ 后的解释，副标题）
+  var name=r.name||'', parts=name.split('｜'), big=parts[0], small=parts[1]||'';
+  g.fillStyle=ink; g.font='900 96px '+FONT;
+  var y=170;
+  wrapText(g, big, W-160).forEach(function(l){ g.fillText(l, 80, y); y+=112; });
+  if(small){ g.font='800 46px '+FONT; g.globalAlpha=.72; wrapText(g, small, W-160).forEach(function(l){ g.fillText(l,80,y); y+=62; }); g.globalAlpha=1; }
+
+  // 分数条
+  y += 30;
+  (QUIZ.dimensions||[]).forEach(function(d){
+    var v=sc[d.key]||0;
+    g.fillStyle=ink; g.font='700 32px '+FONT; g.textAlign='left';
+    g.fillText(d.name, 80, y);
+    g.textAlign='right'; g.fillStyle=ac; g.font='800 36px '+FONT;
+    g.fillText(String(v), W-80, y-2);
+    g.textAlign='left';
+    var by=y+52;
+    g.fillStyle='rgba(42,28,46,.12)';
+    if (g.roundRect){ g.beginPath(); g.roundRect(80,by,W-160,14,7); g.fill(); }
+    else g.fillRect(80,by,W-160,14);
+    var bw=(W-160)*v/100;
+    g.fillStyle=ac2;
+    if (g.roundRect){ g.beginPath(); g.roundRect(80,by,Math.max(bw,14),14,7); g.fill(); }
+    else g.fillRect(80,by,Math.max(bw,14),14);
+    y += 96;
+  });
+
+  // 金句
+  if(r.quote){
+    y += 20;
+    var qs=wrapText(g, r.quote, W-240);
+    var qh=qs.length*52+56;
+    g.fillStyle='rgba(255,255,255,.78)';
+    if (g.roundRect){ g.beginPath(); g.roundRect(80,y,W-160,qh,28); g.fill(); }
+    else g.fillRect(80,y,W-160,qh);
+    g.fillStyle=ac; g.fillRect(80,y,8,qh);
+    g.fillStyle=ink; g.font='800 40px '+FONT;
+    var qy=y+28;
+    qs.forEach(function(l){ g.fillText(l,116,qy); qy+=52; });
+    y += qh;
+  }
+
+  // 解读首段（填满版面，也把结论说完整）
+  if(r.body && r.body[0]){
+    y += 26;
+    var bs=wrapText(g, r.body[0], W-160);
+    g.fillStyle=soft; g.globalAlpha=.9; g.font='500 32px '+FONT;
+    bs.slice(0,4).forEach(function(l){ g.fillText(l,80,y); y+=50; });
+    g.globalAlpha=1;
+  }
+
+  // 底部 CTA
+  var by2=H-150;
+  g.fillStyle=ink; g.globalAlpha=.55; g.font='700 34px '+FONT;
+  g.fillText((QUIZ.shareCta||'测测你的情绪内耗指数')+' ▸', 80, by2);
+  g.globalAlpha=1;
+  // 二维码占位
+  var qs2=W-80-110;
+  g.fillStyle='rgba(255,255,255,.85)';
+  if (g.roundRect){ g.beginPath(); g.roundRect(qs2,by2-16,110,110,20); g.fill(); }
+  else g.fillRect(qs2,by2-16,110,110);
+  g.fillStyle=ink; g.globalAlpha=.35; g.font='700 20px '+FONT; g.textAlign='center';
+  g.fillText('二维码', qs2+55, by2+22);
+  g.globalAlpha=1; g.textAlign='left';
+  g.fillStyle=soft; g.globalAlpha=.6; g.font='500 22px '+FONT;
+  g.fillText(QUIZ.fine||'趣味自测，不构成专业诊断', 80, H-60);
+  g.globalAlpha=1;
+
+  window.__shareReady = true;
+  return c;
+}
+
+function saveShareCard(){
+  track('save');
+  var c=buildShareCard();
+  try{
+    c.toBlob(function(blob){
+      if(!blob){ alert('生成失败，请重试'); return; }
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement('a');
+      a.href=url; a.download=(QUIZ.id||'result')+'.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    }, 'image/png');
+  }catch(e){ alert('生成失败：'+e.message); }
+}
+
+/* 埋点：本地统计，用来判断哪个 SKU 值得继续做 */
+function track(ev, data){
+  try{
+    var k='qz_'+QUIZ.id+'_'+ev;
+    var n=parseInt(localStorage.getItem(k)||'0')+1;
+    localStorage.setItem(k, String(n));
+    var all=JSON.parse(localStorage.getItem('qz_all')||'{}');
+    all[k]=n; localStorage.setItem('qz_all', JSON.stringify(all));
+  }catch(e){}
+}
+window.__quiz = { ready:false, scores:null, result:null, answered:0, token:!!TOKEN };
+window.__buildShare = function(){ return buildShareCard(); };
+
+initTheme(); initCover();
+window.__quiz.ready = true;
+</script>
+</body>
+</html>
